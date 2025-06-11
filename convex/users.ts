@@ -37,4 +37,4 @@ export const updateUser = mutation({
 
     return await ctx.db.patch(existingUser._id, args);
   },
-}); 
+});

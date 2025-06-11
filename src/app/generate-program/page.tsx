@@ -19,83 +19,68 @@ const GenerateProgramPage = () => {
 
   const messageContainerRef = useRef<HTMLDivElement>(null);
 
-  // SOLUTION to get rid of "Meeting has ended" error
   useEffect(() => {
     const originalError = console.error;
-    // override console.error to ignore "Meeting has ended" errors
     console.error = function (msg, ...args) {
+      let msgStr = "";
+      if (typeof msg === "string") {
+        msgStr = msg;
+      } else if (msg && typeof msg.toString === "function") {
+        msgStr = msg.toString();
+      }
       if (
-        msg &&
-        (msg.includes("Meeting has ended") ||
-          (args[0] && args[0].toString().includes("Meeting has ended")))
+        msgStr.includes("Meeting has ended") ||
+        (args[0] && typeof args[0] === "string" && args[0].includes("Meeting has ended"))
       ) {
         console.log("Ignoring known error: Meeting has ended");
-        return; // don't pass to original handler
+        return;
       }
-
-      // pass all other errors to the original handler
       return originalError.call(console, msg, ...args);
     };
-
-    // restore original handler on unmount
     return () => {
       console.error = originalError;
     };
   }, []);
 
-  // auto-scroll messages
   useEffect(() => {
     if (messageContainerRef.current) {
       messageContainerRef.current.scrollTop = messageContainerRef.current.scrollHeight;
     }
   }, [messages]);
 
-  // navigate user to profile page after the call ends
   useEffect(() => {
     if (callEnded) {
       const redirectTimer = setTimeout(() => {
         router.push("/profile");
       }, 1500);
-
       return () => clearTimeout(redirectTimer);
     }
   }, [callEnded, router]);
 
-  // setup event listeners for vapi
   useEffect(() => {
     const handleCallStart = () => {
-      console.log("Call started");
       setConnecting(false);
       setCallActive(true);
       setCallEnded(false);
     };
-
     const handleCallEnd = () => {
-      console.log("Call ended");
       setCallActive(false);
       setConnecting(false);
       setIsSpeaking(false);
       setCallEnded(true);
     };
-
-    const handleSpeechStart = () => {
-      console.log("AI started Speaking");
-      setIsSpeaking(true);
-    };
-
-    const handleSpeechEnd = () => {
-      console.log("AI stopped Speaking");
-      setIsSpeaking(false);
-    };
+    const handleSpeechStart = () => setIsSpeaking(true);
+    const handleSpeechEnd = () => setIsSpeaking(false);
     const handleMessage = (message: any) => {
       if (message.type === "transcript" && message.transcriptType === "final") {
         const newMessage = { content: message.transcript, role: message.role };
         setMessages((prev) => [...prev, newMessage]);
+      } else {
+        console.warn("Unhandled Vapi message:", message);
       }
     };
-
     const handleError = (error: any) => {
-      console.log("Vapi Error", error);
+      console.error("Vapi Error", error);
       setConnecting(false);
       setCallActive(false);
     };
@@ -108,7 +93,6 @@ const GenerateProgramPage = () => {
       .on("message", handleMessage)
       .on("error", handleError);
 
-    // cleanup event listeners on unmount
     return () => {
       vapi
         .off("call-start", handleCallStart)
@@ -121,29 +105,63 @@ const GenerateProgramPage = () => {
   }, []);
 
   const toggleCall = async () => {
-    if (callActive) vapi.stop();
-    else {
-      try {
-        setConnecting(true);
-        setMessages([]);
-        setCallEnded(false);
+  if (callActive) {
+    vapi.stop();
+  } else {
+    try {
+      setConnecting(true);
+      setMessages([]);
+      setCallEnded(false);
 
-        const fullName = user?.firstName
-          ? `${user.firstName} ${user.lastName || ""}`.trim()
-          : "There";
-
-        await vapi.start(process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!, {
-          variableValues: {
-            full_name: fullName,
-            user_id: user?.id,
-          },
-        });
-      } catch (error) {
-        console.log("Failed to start call", error);
-        setConnecting(false);
+      const workflowId = process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID;
+      if (!workflowId) {
+        throw new Error("Vapi workflow ID is not set in environment variables.");
       }
+      if (!user) {
+        throw new Error("User is not loaded.");
+      }
+
+      const fullName = user.firstName
+        ? `${user.firstName} ${user.lastName || ""}`.trim()
+        : "There";
+
+      const variableValues = {
+  user_id: user.id,
+  full_name: fullName, // if your workflow uses it
+};
+      console.log("Starting Vapi call with:", {
+        workflowId,
+        variableValues,
+      });
+
+      // Use the correct Vapi SDK signature (workflowId as 4th argument)
+      await vapi.start(
+        undefined,
+        undefined,
+        undefined,
+        workflowId,
+        { variableValues }
+      );
+    } catch (error) {
+      if (error instanceof Response) {
+        error.json().then((data) => {
+          if (data?.error?.message) {
+            if (Array.isArray(data.error.message)) {
+              data.error.message.forEach((msg: string) => console.error("Vapi Error:", msg));
+            } else {
+              console.error("Vapi Error:", data.error.message);
+            }
+          } else {
+            console.error("Vapi Error Response:", data);
+          }
+        });
+      } else {
+        console.error("Failed to start call", error);
+      }
+      setConnecting(false);
     }
-  };
+  }
+};
 
   return (
     <div className="flex flex-col min-h-screen text-foreground overflow-hidden  pb-6 pt-24">
@@ -209,7 +227,6 @@ const GenerateProgramPage = () => {
               <p className="text-sm text-muted-foreground mt-1">Fitness & Diet Coach</p>
 
               {/* SPEAKING INDICATOR */}
-
               <div
                 className={`mt-4 flex items-center gap-2 px-3 py-1 rounded-full bg-card border border-border ${
                   isSpeaking ? "border-primary" : ""
@@ -225,10 +242,10 @@ const GenerateProgramPage = () => {
                   {isSpeaking
                     ? "Speaking..."
                     : callActive
-                      ? "Listening..."
-                      : callEnded
-                        ? "Redirecting to profile..."
-                        : "Waiting..."}
+                    ? "Listening..."
+                    : callEnded
+                    ? "Redirecting to profile..."
+                    : "Waiting..."}
                 </span>
               </div>
             </div>
@@ -242,7 +259,6 @@ const GenerateProgramPage = () => {
                 <img
                   src={user?.imageUrl}
                   alt="User"
-                  // ADD THIS "size-full" class to make it rounded on all images
                   className="size-full object-cover rounded-full"
                 />
               </div>
@@ -261,7 +277,7 @@ const GenerateProgramPage = () => {
           </Card>
         </div>
 
-        {/* MESSAGE COINTER  */}
+        {/* MESSAGE CONTAINER */}
         {messages.length > 0 && (
           <div
             ref={messageContainerRef}
@@ -296,8 +312,8 @@ const GenerateProgramPage = () => {
               callActive
                 ? "bg-destructive hover:bg-destructive/90"
                 : callEnded
-                  ? "bg-green-600 hover:bg-green-700"
-                  : "bg-primary hover:bg-primary/90"
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-primary hover:bg-primary/90"
             } text-white relative`}
             onClick={toggleCall}
             disabled={connecting || callEnded}
@@ -310,10 +326,10 @@ const GenerateProgramPage = () => {
               {callActive
                 ? "End Call"
                 : connecting
-                  ? "Connecting..."
-                  : callEnded
-                    ? "View Profile"
-                    : "Start Call"}
+                ? "Connecting..."
+                : callEnded
+                ? "View Profile"
+                : "Start Call"}
             </span>
           </Button>
         </div>
@@ -321,4 +337,5 @@ const GenerateProgramPage = () => {
     </div>
   );
 };
+
 export default GenerateProgramPage;
