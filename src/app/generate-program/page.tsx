@@ -126,7 +126,7 @@ const GenerateProgramPage = () => {
         : "There";
 
       const variableValues = {
-  user_id: user.id,
+  userId: user.id,
   full_name: fullName, // if your workflow uses it
 };
       console.log("Starting Vapi call with:", {

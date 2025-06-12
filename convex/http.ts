@@ -126,8 +126,9 @@ http.route({
     try {
       const payload = await request.json();
 
+
       const {
-        user_id,
+        userId,
         age,
         height,
         weight,
@@ -204,7 +205,7 @@ http.route({
         Height: ${height}
         Weight: ${weight}
         Fitness goal: ${fitness_goal}
-        Dietary restrictions: ${dietary_restrictions}
+        Dietary restrictions, food preferences, or ethnicity: ${dietary_restrictions}
         
         As a professional nutrition coach:
         - Calculate appropriate daily calorie intake based on the person's stats and goals
@@ -245,7 +246,7 @@ http.route({
 
       // save to our DB: CONVEX
       const planId = await ctx.runMutation(api.plans.createPlan, {
-        userId: user_id,
+        userId: userId,
         dietPlan,
         isActive: true,
         workoutPlan,
