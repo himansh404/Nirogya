@@ -2,7 +2,7 @@
 import React from 'react'
 import { SignInButton, SignUpButton, UserButton, useUser } from '@clerk/nextjs'
 import Link from 'next/link'
-import { DumbbellIcon, HomeIcon, UserIcon, ZapIcon } from 'lucide-react'
+import { Activity, Dumbbell, DumbbellIcon, HomeIcon, UserIcon, ZapIcon } from 'lucide-react'
 import { Button } from './ui/button'
 const Navbar = () => {
 
@@ -37,8 +37,14 @@ const Navbar = () => {
                 href="/generate-program"
                 className="flex items-center gap-1.5 text-sm hover:text-primary transition-colors"
               >
-                <DumbbellIcon size={16} />
+                <Activity size={16} />
                 <span>Generate</span>
+              </Link>
+
+              <Link href="/exercises" 
+              className="flex items-center gap-1.5 text-sm hover:text-primary transition-colors">
+                <Dumbbell size={16} />
+                <span>Exercises</span>
               </Link>
 
               <Link

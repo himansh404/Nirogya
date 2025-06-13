@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import TerminalOverlay from '@/components/ui/TerminalOverlay'
+import { TracingBeam } from '@/components/ui/TracingBeam'
 import UserPrograms from '@/components/UserPrograms'
 import { ArrowRightIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -8,6 +9,7 @@ import React from 'react'
 const HomePage = () => {
   return (
     <div className='flex flex-col min-h-screen text-foreground overflow-hidden'>
+      <TracingBeam>
       <section className='relative z-10 py-24 flex-grow'>
         <div className='container mx-auto px-4'>
           <div className='grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative'>
@@ -112,14 +114,13 @@ const HomePage = () => {
 
               </div>
             </div>
-
-
-
+            
           </div>
         </div>
       </section>
 
       <UserPrograms/>
+      </TracingBeam>
     </div>
   )
 }
