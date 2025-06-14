@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
-import { Activity, Dumbbell, HomeIcon, UserIcon, ZapIcon } from "lucide-react";
+import { Activity, Dumbbell, HomeIcon, LayoutDashboard, UserIcon, UtensilsCrossed, ZapIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Navbar, {
   NavBody,
@@ -14,15 +14,7 @@ import Navbar, {
 } from "@/components/Navbar";
 
 const navLinks = [
-  {
-    name: (
-      <>
-        <HomeIcon size={16} className="inline mr-1" />
-        Home
-      </>
-    ),
-    link: "/",
-  },
+  
   {
     name: (
       <>
@@ -49,6 +41,24 @@ const navLinks = [
       </>
     ),
     link: "/profile",
+  },
+  {
+  name: (
+    <>
+      <LayoutDashboard size={16} className="inline mr-1" />
+      Dashboard
+    </>
+  ),
+  link: "/dashboard",
+},
+{
+    name: (
+      <>
+        <UtensilsCrossed size={16} className="inline mr-1" />
+        Recipes
+      </>
+    ),
+    link: "/recipes",
   },
 ];
 
