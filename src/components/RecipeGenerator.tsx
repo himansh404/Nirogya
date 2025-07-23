@@ -46,13 +46,7 @@ export default function RecipeGenerator() {
       </Button>
       {error && <div className="text-red-500 mt-4">{error}</div>}
       {recipe && (
-        <RecipeCard
-          name={recipe.name}
-          image={recipe.image}
-          ingredients={recipe.ingredients}
-          steps={recipe.steps}
-          macros={recipe.macros}
-        />
+        <RecipeCard recipe={recipe} />
       )}
     </div>
   );
